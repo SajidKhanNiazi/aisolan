@@ -421,7 +421,14 @@ export default function SalonManagementSoftwarePage() {
                       </h4>
                     </div>
                     <p className="text-sm text-[#553B4B] leading-relaxed">
-                      Focuses on helping customers select and reserve appointments.
+                      Focuses on helping customers select and reserve appointments.{" "}
+                      <Link
+                        href="/hair-salon-booking-software"
+                        className="text-[#AF6D7B] hover:text-[#553B4B] underline font-medium"
+                      >
+                        Explore hair salon booking software
+                      </Link>
+                      .
                     </p>
                   </div>
 

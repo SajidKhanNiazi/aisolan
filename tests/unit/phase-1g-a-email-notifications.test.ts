@@ -149,6 +149,40 @@ describe("Phase 1G-A: Transactional Email Infrastructure", () => {
       // Never exposes customer management token to salon owner
       expect(rendered.html).not.toContain("manage-booking");
     });
+
+    it("uses email-safe table layout and inline styles without flexbox/grid across customer templates", () => {
+      const templates = [
+        "customer_booking_confirmation",
+        "customer_appointment_reminder",
+        "customer_rescheduling_confirmation",
+        "customer_cancellation_confirmation",
+      ] as const;
+
+      for (const templateKey of templates) {
+        const rendered = renderEmailTemplate(
+          templateKey,
+          {
+            ...basePayload,
+            business_timezone: "America/Los_Angeles",
+            service_name: "Tape-In Extensions & Custom Toning Session",
+            previous_starts_at: "2026-10-24T14:30:00Z",
+            cancellation_reason: "Schedule conflict",
+          },
+          "https://bookzello.com"
+        );
+
+        expect(rendered.html).not.toContain("display: flex");
+        expect(rendered.html).not.toContain("display: grid");
+        expect(rendered.html).not.toContain("detail-row");
+        expect(rendered.html).toContain('role="presentation"');
+        expect(rendered.html).toContain("margin: 0 0 8px 0;");
+        expect(rendered.html).toContain("border-bottom: 1px solid #e2e8f0;");
+        expect(rendered.html).toContain("word-break: break-word; overflow-wrap: anywhere;");
+        if (templateKey !== "customer_cancellation_confirmation") {
+          expect(rendered.html).toContain("America/Los_Angeles");
+        }
+      }
+    });
   });
 
   // ===========================================================================

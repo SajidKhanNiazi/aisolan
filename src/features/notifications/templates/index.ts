@@ -1,8 +1,8 @@
 /**
  * BookPilot AI — Branded Transactional Email Templates
  * Phase 1G-A: Responsive HTML & Plain-Text Generation
- * Design: BookPilot AI white/blue palette, responsive mobile-first typography,
- * correct business timezone presentation, and zero guessed management links.
+ * Design: Bookzello white/blue palette, table-based inline-CSS layout for
+ * Gmail, Outlook, and mobile email clients, with stacked label/value cards.
  */
 
 import type {
@@ -15,6 +15,52 @@ export interface RenderedEmail {
   html: string;
   text: string;
 }
+
+type DetailTone = "default" | "muted" | "highlight";
+
+interface DetailCardRow {
+  label: string;
+  value: string;
+  tone?: DetailTone;
+}
+
+type BadgeVariant = "success" | "info" | "danger";
+
+const EMAIL_FONT_FAMILY =
+  "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+
+const BADGE_STYLES: Record<
+  BadgeVariant,
+  { bg: string; color: string; border: string }
+> = {
+  success: { bg: "#ecfdf5", color: "#047857", border: "#a7f3d0" },
+  info: { bg: "#eff6ff", color: "#1d4ed8", border: "#bfdbfe" },
+  danger: { bg: "#fef2f2", color: "#b91c1c", border: "#fecaca" },
+};
+
+const DETAIL_ROW_STYLES: Record<
+  DetailTone,
+  { bg: string; labelColor: string; valueColor: string; strike: boolean }
+> = {
+  default: {
+    bg: "#ffffff",
+    labelColor: "#64748b",
+    valueColor: "#0f172a",
+    strike: false,
+  },
+  muted: {
+    bg: "#ffffff",
+    labelColor: "#94a3b8",
+    valueColor: "#64748b",
+    strike: true,
+  },
+  highlight: {
+    bg: "#eff6ff",
+    labelColor: "#1d4ed8",
+    valueColor: "#1d4ed8",
+    strike: false,
+  },
+};
 
 /**
  * Formats price from minor currency units (e.g. 4500 GBP -> £45.00)
@@ -70,159 +116,6 @@ export function formatAppointmentDateTime(
   }
 }
 
-/**
- * Wraps inner content in a responsive, cross-client BookPilot AI HTML shell.
- */
-function wrapHtmlShell(title: string, bodyContent: string): string {
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${title}</title>
-  <style>
-    body {
-      margin: 0;
-      padding: 0;
-      background-color: #f1f5f9;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      color: #0f172a;
-      -webkit-font-smoothing: antialiased;
-    }
-    table { border-collapse: collapse; }
-    .email-container {
-      max-width: 600px;
-      margin: 24px auto;
-      background-color: #ffffff;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-    }
-    .header {
-      background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
-      padding: 32px 24px;
-      text-align: center;
-      color: #ffffff;
-    }
-    .brand-title {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      margin: 0;
-      color: #ffffff;
-    }
-    .brand-subtitle {
-      font-size: 13px;
-      color: #bfdbfe;
-      margin: 4px 0 0 0;
-    }
-    .content {
-      padding: 32px 24px;
-    }
-    .badge {
-      display: inline-block;
-      padding: 6px 12px;
-      font-size: 12px;
-      font-weight: 600;
-      border-radius: 9999px;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-      margin-bottom: 16px;
-    }
-    .badge-success { background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
-    .badge-info { background-color: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
-    .badge-danger { background-color: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
-    .heading {
-      font-size: 22px;
-      font-weight: 700;
-      color: #0f172a;
-      margin: 0 0 12px 0;
-      line-height: 1.3;
-    }
-    .paragraph {
-      font-size: 15px;
-      line-height: 1.6;
-      color: #334155;
-      margin: 0 0 24px 0;
-    }
-    .card-box {
-      background-color: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 20px;
-      margin-bottom: 24px;
-    }
-    .detail-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 8px 0;
-      border-bottom: 1px solid #e2e8f0;
-      font-size: 14px;
-    }
-    .detail-row:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-    .detail-label {
-      color: #64748b;
-      font-weight: 500;
-    }
-    .detail-value {
-      color: #0f172a;
-      font-weight: 600;
-      text-align: right;
-    }
-    .btn {
-      display: inline-block;
-      width: 100%;
-      box-sizing: border-box;
-      background-color: #2563eb;
-      color: #ffffff !important;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 15px;
-      padding: 14px 24px;
-      border-radius: 8px;
-      text-align: center;
-      margin-top: 8px;
-    }
-    .btn:hover {
-      background-color: #1d4ed8;
-    }
-    .footer {
-      background-color: #f8fafc;
-      padding: 24px;
-      border-top: 1px solid #e2e8f0;
-      text-align: center;
-      font-size: 12px;
-      color: #64748b;
-      line-height: 1.5;
-    }
-    .footer a {
-      color: #2563eb;
-      text-decoration: underline;
-    }
-  </style>
-</head>
-<body>
-  <div class="email-container">
-    <div class="header">
-      <h1 class="brand-title">${escapeHtml(title)}</h1>
-      <p class="brand-subtitle">Powered by Bookzello</p>
-    </div>
-    <div class="content">
-      ${bodyContent}
-    </div>
-    <div class="footer">
-      <p style="margin: 0 0 4px 0;">This is an automated transactional notification regarding your appointment.</p>
-      <p style="margin: 0;">&copy; ${new Date().getFullYear()} Bookzello. All rights reserved.</p>
-    </div>
-  </div>
-</body>
-</html>`;
-}
-
 function escapeHtml(str: string): string {
   return str
     .replace(/&/g, "&amp;")
@@ -230,6 +123,126 @@ function escapeHtml(str: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function renderStatusBadge(labelHtml: string, variant: BadgeVariant): string {
+  const s = BADGE_STYLES[variant];
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; margin: 0 0 16px 0;">
+    <tbody>
+      <tr>
+        <td style="background-color: ${s.bg}; color: ${s.color}; border: 1px solid ${s.border}; border-radius: 9999px; padding: 6px 12px; font-family: ${EMAIL_FONT_FAMILY}; font-size: 12px; font-weight: 700; line-height: 1.2; letter-spacing: 0.03em; text-transform: uppercase;">
+          ${labelHtml}
+        </td>
+      </tr>
+    </tbody>
+  </table>`;
+}
+
+function renderHeading(text: string): string {
+  return `<h2 style="margin: 0 0 12px 0; padding: 0; font-family: ${EMAIL_FONT_FAMILY}; font-size: 22px; font-weight: 700; line-height: 1.3; color: #0f172a; word-break: break-word;">${escapeHtml(text)}</h2>`;
+}
+
+function renderParagraph(innerHtml: string): string {
+  return `<p style="margin: 0 0 24px 0; padding: 0; font-family: ${EMAIL_FONT_FAMILY}; font-size: 15px; line-height: 1.6; color: #334155;">${innerHtml}</p>`;
+}
+
+/**
+ * Renders an email-safe, white rounded card with stacked vertical label/value pairs,
+ * 8px label-to-value spacing, subtle dividers, and safe word wrapping.
+ */
+function renderDetailsCard(rows: DetailCardRow[]): string {
+  const rowsHtml = rows
+    .map((row, index) => {
+      const tone = row.tone ?? "default";
+      const style = DETAIL_ROW_STYLES[tone];
+      const isLast = index === rows.length - 1;
+      const borderBottom = isLast ? "" : " border-bottom: 1px solid #e2e8f0;";
+      const strikeCss = style.strike ? " text-decoration: line-through;" : "";
+
+      return `<tr>
+        <td style="padding: 14px 18px; background-color: ${style.bg};${borderBottom} font-family: ${EMAIL_FONT_FAMILY}; vertical-align: top;">
+          <div style="margin: 0 0 8px 0; padding: 0; font-family: ${EMAIL_FONT_FAMILY}; font-size: 11px; font-weight: 600; line-height: 1.4; letter-spacing: 0.06em; text-transform: uppercase; color: ${style.labelColor};">
+            ${escapeHtml(row.label)}
+          </div>
+          <div style="margin: 0; padding: 0; font-family: ${EMAIL_FONT_FAMILY}; font-size: 15px; font-weight: 700; line-height: 1.45; color: ${style.valueColor}; word-break: break-word; overflow-wrap: anywhere;${strikeCss}">
+            ${escapeHtml(row.value)}
+          </div>
+        </td>
+      </tr>`;
+    })
+    .join("");
+
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; margin: 0 0 24px 0;">
+    <tbody>
+      ${rowsHtml}
+    </tbody>
+  </table>`;
+}
+
+function renderPrimaryButton(href: string, labelHtml: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width: 100%; border-collapse: collapse; margin: 8px 0 0 0;">
+    <tbody>
+      <tr>
+        <td align="center" bgcolor="#2563eb" style="background-color: #2563eb; border-radius: 10px;">
+          <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="display: block; width: 100%; box-sizing: border-box; padding: 15px 24px; font-family: ${EMAIL_FONT_FAMILY}; font-size: 15px; font-weight: 600; line-height: 1.3; color: #ffffff; text-decoration: none; text-align: center; border-radius: 10px;">
+            ${labelHtml}
+          </a>
+        </td>
+      </tr>
+    </tbody>
+  </table>`;
+}
+
+/**
+ * Wraps inner content in a responsive, cross-client Bookzello HTML shell
+ * using table-based layout and inline CSS.
+ */
+function wrapHtmlShell(title: string, bodyContent: string): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(title)}</title>
+  <style>
+    body { margin: 0; padding: 0; background-color: #f1f5f9; }
+    @media only screen and (min-width: 480px) {
+      .email-content { padding: 32px 28px !important; }
+    }
+  </style>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: ${EMAIL_FONT_FAMILY}; color: #0f172a; -webkit-font-smoothing: antialiased;">
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width: 100%; border-collapse: collapse; background-color: #f1f5f9;">
+    <tbody>
+      <tr>
+        <td align="center" style="padding: 20px 12px;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width: 100%; max-width: 600px; table-layout: fixed; border-collapse: separate; border-spacing: 0; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+            <tbody>
+              <tr>
+                <td bgcolor="#1d4ed8" style="background-color: #1d4ed8; background-image: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%); padding: 28px 24px; text-align: center; color: #ffffff;">
+                  <h1 style="margin: 0; padding: 0; font-family: ${EMAIL_FONT_FAMILY}; font-size: 20px; font-weight: 700; line-height: 1.3; letter-spacing: -0.02em; color: #ffffff;">${escapeHtml(title)}</h1>
+                  <p style="margin: 6px 0 0 0; padding: 0; font-family: ${EMAIL_FONT_FAMILY}; font-size: 13px; font-weight: 500; line-height: 1.4; color: #dbeafe;">Powered by Bookzello</p>
+                </td>
+              </tr>
+              <tr>
+                <td class="email-content" style="padding: 24px 20px; background-color: #ffffff; font-family: ${EMAIL_FONT_FAMILY}; color: #0f172a;">
+                  ${bodyContent}
+                </td>
+              </tr>
+              <tr>
+                <td style="background-color: #f8fafc; padding: 20px 24px; border-top: 1px solid #e2e8f0; text-align: center; font-family: ${EMAIL_FONT_FAMILY}; font-size: 12px; line-height: 1.5; color: #64748b;">
+                  <p style="margin: 0 0 4px 0; padding: 0;">This is an automated transactional notification regarding your appointment.</p>
+                  <p style="margin: 0; padding: 0;">&copy; ${new Date().getFullYear()} Bookzello. All rights reserved.</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+</html>`;
 }
 
 /**
@@ -266,8 +279,8 @@ export function renderEmailTemplate(
   // Safe CTA button: Only render if valid management_url is present
   const hasManagementUrl = Boolean(management_url && management_url.trim().length > 0);
   const ctaButtonHtml = hasManagementUrl
-    ? `<a href="${escapeHtml(management_url!)}" class="btn" target="_blank" rel="noopener noreferrer">Manage or Reschedule Booking &rarr;</a>`
-    : `<p style="font-size: 13px; color: #64748b; margin-top: 16px; text-align: center;">
+    ? renderPrimaryButton(management_url!, "Manage or Reschedule Booking &rarr;")
+    : `<p style="font-family: ${EMAIL_FONT_FAMILY}; font-size: 13px; line-height: 1.5; color: #64748b; margin: 16px 0 0 0; text-align: center;">
          Need to make changes? Contact ${escapeHtml(business_name)} directly at ${escapeHtml(
         business_phone || business_email || "the salon"
       )}.
@@ -280,45 +293,26 @@ export function renderEmailTemplate(
     case "customer_booking_confirmation": {
       const subject = `Booking Confirmed — ${business_name} (${booking_reference})`;
 
+      const detailsCard = renderDetailsCard([
+        { label: "Booking Reference", value: booking_reference },
+        { label: "Service", value: service_name },
+        { label: "Specialist", value: staff_name },
+        { label: "Date", value: currentDt.formattedDate },
+        {
+          label: "Time",
+          value: `${currentDt.formattedTime} (${currentDt.timeZoneLabel})`,
+        },
+        { label: "Duration", value: `${duration_minutes} minutes` },
+        { label: "Price", value: formattedPrice },
+      ]);
+
       const bodyHtml = `
-        <span class="badge badge-success">&#10003; Confirmed Appointment</span>
-        <h2 class="heading">Hi ${escapeHtml(customer_name)}, you're booked!</h2>
-        <p class="paragraph">
-          Your appointment at <strong>${escapeHtml(business_name)}</strong> has been successfully confirmed. 
-          Here are your appointment details:
-        </p>
-
-        <div class="card-box">
-          <div class="detail-row">
-            <span class="detail-label">Booking Reference</span>
-            <span class="detail-value">${escapeHtml(booking_reference)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Service</span>
-            <span class="detail-value">${escapeHtml(service_name)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Specialist</span>
-            <span class="detail-value">${escapeHtml(staff_name)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Date</span>
-            <span class="detail-value">${escapeHtml(currentDt.formattedDate)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Time</span>
-            <span class="detail-value">${escapeHtml(currentDt.formattedTime)} (${escapeHtml(currentDt.timeZoneLabel)})</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Duration</span>
-            <span class="detail-value">${duration_minutes} minutes</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Price</span>
-            <span class="detail-value">${escapeHtml(formattedPrice)}</span>
-          </div>
-        </div>
-
+        ${renderStatusBadge("&#10003; Confirmed Appointment", "success")}
+        ${renderHeading(`Hi ${customer_name}, you're booked!`)}
+        ${renderParagraph(
+          `Your appointment at <strong>${escapeHtml(business_name)}</strong> has been successfully confirmed. Here are your appointment details:`
+        )}
+        ${detailsCard}
         ${ctaButtonHtml}
       `;
 
@@ -363,46 +357,33 @@ Powered by Bookzello
         ? formatAppointmentDateTime(previous_starts_at, business_timezone)
         : null;
 
+      const rows: DetailCardRow[] = [
+        { label: "Booking Reference", value: booking_reference },
+        { label: "Service", value: service_name },
+        { label: "Specialist", value: staff_name },
+      ];
+      if (prevDt) {
+        rows.push({
+          label: "Previous Slot",
+          value: `${prevDt.formattedDate} at ${prevDt.formattedTime}`,
+          tone: "muted",
+        });
+      }
+      rows.push({
+        label: "New Time",
+        value: `${currentDt.formattedDate} at ${currentDt.formattedTime} (${currentDt.timeZoneLabel})`,
+        tone: "highlight",
+      });
+
       const bodyHtml = `
-        <span class="badge badge-info">&#8635; Rescheduled</span>
-        <h2 class="heading">Your appointment has been updated</h2>
-        <p class="paragraph">
-          Hi ${escapeHtml(customer_name)}, your appointment at <strong>${escapeHtml(
-        business_name
-      )}</strong> has been rescheduled to a new time.
-        </p>
-
-        <div class="card-box">
-          <div class="detail-row">
-            <span class="detail-label">Booking Reference</span>
-            <span class="detail-value">${escapeHtml(booking_reference)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Service</span>
-            <span class="detail-value">${escapeHtml(service_name)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Specialist</span>
-            <span class="detail-value">${escapeHtml(staff_name)}</span>
-          </div>
-          ${
-            prevDt
-              ? `<div class="detail-row" style="opacity: 0.7;">
-                   <span class="detail-label">Previous Slot</span>
-                   <span class="detail-value" style="text-decoration: line-through;">${escapeHtml(
-                     prevDt.formattedDate
-                   )} at ${escapeHtml(prevDt.formattedTime)}</span>
-                 </div>`
-              : ""
-          }
-          <div class="detail-row" style="background-color: #eff6ff; margin: 4px -8px; padding: 8px; border-radius: 6px;">
-            <span class="detail-label" style="color: #1d4ed8; font-weight: 700;">New Time</span>
-            <span class="detail-value" style="color: #1d4ed8; font-weight: 700;">${escapeHtml(
-              currentDt.formattedDate
-            )} at ${escapeHtml(currentDt.formattedTime)} (${escapeHtml(currentDt.timeZoneLabel)})</span>
-          </div>
-        </div>
-
+        ${renderStatusBadge("&#8635; Rescheduled", "info")}
+        ${renderHeading("Your appointment has been updated")}
+        ${renderParagraph(
+          `Hi ${escapeHtml(customer_name)}, your appointment at <strong>${escapeHtml(
+            business_name
+          )}</strong> has been rescheduled to a new time.`
+        )}
+        ${renderDetailsCard(rows)}
         ${ctaButtonHtml}
       `;
 
@@ -440,47 +421,34 @@ Powered by Bookzello
     case "customer_cancellation_confirmation": {
       const subject = `Appointment Cancelled — ${business_name} (${booking_reference})`;
 
+      const rows: DetailCardRow[] = [
+        { label: "Service", value: service_name },
+        { label: "Specialist", value: staff_name },
+        {
+          label: "Cancelled Slot",
+          value: `${currentDt.formattedDate} at ${currentDt.formattedTime}`,
+        },
+      ];
+      if (cancellation_reason) {
+        rows.push({ label: "Reason", value: cancellation_reason });
+      }
+
       const bodyHtml = `
-        <span class="badge badge-danger">&#10005; Cancelled</span>
-        <h2 class="heading">Appointment Cancelled</h2>
-        <p class="paragraph">
-          Hi ${escapeHtml(customer_name)}, your appointment with reference <strong>${escapeHtml(
-        booking_reference
-      )}</strong> has been cancelled.
-        </p>
-
-        <div class="card-box">
-          <div class="detail-row">
-            <span class="detail-label">Service</span>
-            <span class="detail-value">${escapeHtml(service_name)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Specialist</span>
-            <span class="detail-value">${escapeHtml(staff_name)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Cancelled Slot</span>
-            <span class="detail-value">${escapeHtml(currentDt.formattedDate)} at ${escapeHtml(
-        currentDt.formattedTime
-      )}</span>
-          </div>
-          ${
-            cancellation_reason
-              ? `<div class="detail-row">
-                   <span class="detail-label">Reason</span>
-                   <span class="detail-value">${escapeHtml(cancellation_reason)}</span>
-                 </div>`
-              : ""
-          }
-        </div>
-
-        <p style="font-size: 14px; color: #475569; line-height: 1.5; margin-top: 16px;">
+        ${renderStatusBadge("&#10005; Cancelled", "danger")}
+        ${renderHeading("Appointment Cancelled")}
+        ${renderParagraph(
+          `Hi ${escapeHtml(customer_name)}, your appointment with reference <strong>${escapeHtml(
+            booking_reference
+          )}</strong> has been cancelled.`
+        )}
+        ${renderDetailsCard(rows)}
+        <p style="font-family: ${EMAIL_FONT_FAMILY}; font-size: 14px; color: #475569; line-height: 1.5; margin: 0 0 16px 0;">
           This timeslot has been released. If you would like to book a new appointment in the future, you are welcome to visit our booking page at any time.
         </p>
-
-        <a href="${cleanAppUrl}/booking/${business_slug}" class="btn" target="_blank" rel="noopener noreferrer">
-          Book a New Appointment &rarr;
-        </a>
+        ${renderPrimaryButton(
+          `${cleanAppUrl}/booking/${business_slug}`,
+          "Book a New Appointment &rarr;"
+        )}
       `;
 
       const text = `
@@ -510,53 +478,32 @@ Powered by Bookzello
     case "customer_appointment_reminder": {
       const subject = `Reminder: Your upcoming appointment at ${business_name} (${booking_reference})`;
 
+      const rows: DetailCardRow[] = [
+        { label: "Booking Reference", value: booking_reference },
+        { label: "Service", value: service_name },
+        { label: "Specialist", value: staff_name },
+        { label: "Date", value: currentDt.formattedDate },
+        {
+          label: "Time",
+          value: `${currentDt.formattedTime} (${currentDt.timeZoneLabel})`,
+        },
+        { label: "Duration", value: `${duration_minutes} minutes` },
+        { label: "Price", value: formattedPrice },
+      ];
+      if (payload.business_address) {
+        rows.push({
+          label: "Location",
+          value: String(payload.business_address),
+        });
+      }
+
       const bodyHtml = `
-        <span class="badge badge-info">&#9200; Upcoming Appointment Reminder</span>
-        <h2 class="heading">Hi ${escapeHtml(customer_name)}, we look forward to seeing you soon!</h2>
-        <p class="paragraph">
-          This is a friendly reminder of your upcoming appointment at <strong>${escapeHtml(business_name)}</strong>. 
-          Please review your appointment details below:
-        </p>
-
-        <div class="card-box">
-          <div class="detail-row">
-            <span class="detail-label">Booking Reference</span>
-            <span class="detail-value">${escapeHtml(booking_reference)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Service</span>
-            <span class="detail-value">${escapeHtml(service_name)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Specialist</span>
-            <span class="detail-value">${escapeHtml(staff_name)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Date</span>
-            <span class="detail-value">${escapeHtml(currentDt.formattedDate)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Time</span>
-            <span class="detail-value">${escapeHtml(currentDt.formattedTime)} (${escapeHtml(currentDt.timeZoneLabel)})</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Duration</span>
-            <span class="detail-value">${duration_minutes} minutes</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Price</span>
-            <span class="detail-value">${escapeHtml(formattedPrice)}</span>
-          </div>
-          ${
-            payload.business_address
-              ? `<div class="detail-row">
-                   <span class="detail-label">Location</span>
-                   <span class="detail-value">${escapeHtml(String(payload.business_address))}</span>
-                 </div>`
-              : ""
-          }
-        </div>
-
+        ${renderStatusBadge("&#9200; Upcoming Appointment Reminder", "info")}
+        ${renderHeading(`Hi ${customer_name}, we look forward to seeing you soon!`)}
+        ${renderParagraph(
+          `This is a friendly reminder of your upcoming appointment at <strong>${escapeHtml(business_name)}</strong>. Please review your appointment details below:`
+        )}
+        ${renderDetailsCard(rows)}
         ${ctaButtonHtml}
       `;
 
@@ -598,45 +545,26 @@ Powered by Bookzello
       const subject = `[New Booking] ${customer_name} — ${service_name} (${booking_reference})`;
       const dashboardUrl = `${cleanAppUrl}/dashboard/${business_slug}/appointments`;
 
+      const rows: DetailCardRow[] = [
+        { label: "Customer", value: customer_name },
+        { label: "Service", value: service_name },
+        { label: "Assigned Specialist", value: staff_name },
+        {
+          label: "Date & Time",
+          value: `${currentDt.formattedDate} at ${currentDt.formattedTime} (${currentDt.timeZoneLabel})`,
+        },
+        { label: "Price", value: formattedPrice },
+        { label: "Reference", value: booking_reference },
+      ];
+
       const bodyHtml = `
-        <span class="badge badge-success">New Booking Received</span>
-        <h2 class="heading">New Appointment Booked</h2>
-        <p class="paragraph">
-          A new appointment has been scheduled at <strong>${escapeHtml(business_name)}</strong>:
-        </p>
-
-        <div class="card-box">
-          <div class="detail-row">
-            <span class="detail-label">Customer</span>
-            <span class="detail-value">${escapeHtml(customer_name)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Service</span>
-            <span class="detail-value">${escapeHtml(service_name)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Assigned Specialist</span>
-            <span class="detail-value">${escapeHtml(staff_name)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Date & Time</span>
-            <span class="detail-value">${escapeHtml(currentDt.formattedDate)} at ${escapeHtml(
-        currentDt.formattedTime
-      )} (${escapeHtml(currentDt.timeZoneLabel)})</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Price</span>
-            <span class="detail-value">${escapeHtml(formattedPrice)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Reference</span>
-            <span class="detail-value">${escapeHtml(booking_reference)}</span>
-          </div>
-        </div>
-
-        <a href="${escapeHtml(dashboardUrl)}" class="btn" target="_blank" rel="noopener noreferrer">
-          View in Owner Dashboard &rarr;
-        </a>
+        ${renderStatusBadge("New Booking Received", "success")}
+        ${renderHeading("New Appointment Booked")}
+        ${renderParagraph(
+          `A new appointment has been scheduled at <strong>${escapeHtml(business_name)}</strong>:`
+        )}
+        ${renderDetailsCard(rows)}
+        ${renderPrimaryButton(dashboardUrl, "View in Owner Dashboard &rarr;")}
       `;
 
       const text = `
@@ -671,47 +599,32 @@ Powered by Bookzello
         ? formatAppointmentDateTime(previous_starts_at, business_timezone)
         : null;
 
+      const rows: DetailCardRow[] = [
+        { label: "Customer", value: customer_name },
+        { label: "Service", value: service_name },
+        { label: "Specialist", value: staff_name },
+      ];
+      if (prevDt) {
+        rows.push({
+          label: "Previous Slot",
+          value: `${prevDt.formattedDate} at ${prevDt.formattedTime}`,
+          tone: "muted",
+        });
+      }
+      rows.push({
+        label: "New Slot",
+        value: `${currentDt.formattedDate} at ${currentDt.formattedTime} (${currentDt.timeZoneLabel})`,
+        tone: "highlight",
+      });
+
       const bodyHtml = `
-        <span class="badge badge-info">Appointment Rescheduled</span>
-        <h2 class="heading">Appointment Moved to New Time</h2>
-        <p class="paragraph">
-          An appointment for <strong>${escapeHtml(customer_name)}</strong> has been rescheduled:
-        </p>
-
-        <div class="card-box">
-          <div class="detail-row">
-            <span class="detail-label">Customer</span>
-            <span class="detail-value">${escapeHtml(customer_name)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Service</span>
-            <span class="detail-value">${escapeHtml(service_name)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Specialist</span>
-            <span class="detail-value">${escapeHtml(staff_name)}</span>
-          </div>
-          ${
-            prevDt
-              ? `<div class="detail-row" style="opacity: 0.7;">
-                   <span class="detail-label">Previous Slot</span>
-                   <span class="detail-value" style="text-decoration: line-through;">${escapeHtml(
-                     prevDt.formattedDate
-                   )} at ${escapeHtml(prevDt.formattedTime)}</span>
-                 </div>`
-              : ""
-          }
-          <div class="detail-row" style="background-color: #eff6ff; margin: 4px -8px; padding: 8px; border-radius: 6px;">
-            <span class="detail-label" style="color: #1d4ed8; font-weight: 700;">New Slot</span>
-            <span class="detail-value" style="color: #1d4ed8; font-weight: 700;">${escapeHtml(
-              currentDt.formattedDate
-            )} at ${escapeHtml(currentDt.formattedTime)} (${escapeHtml(currentDt.timeZoneLabel)})</span>
-          </div>
-        </div>
-
-        <a href="${escapeHtml(dashboardUrl)}" class="btn" target="_blank" rel="noopener noreferrer">
-          View in Owner Dashboard &rarr;
-        </a>
+        ${renderStatusBadge("Appointment Rescheduled", "info")}
+        ${renderHeading("Appointment Moved to New Time")}
+        ${renderParagraph(
+          `An appointment for <strong>${escapeHtml(customer_name)}</strong> has been rescheduled:`
+        )}
+        ${renderDetailsCard(rows)}
+        ${renderPrimaryButton(dashboardUrl, "View in Owner Dashboard &rarr;")}
       `;
 
       const text = `
@@ -742,45 +655,27 @@ Powered by Bookzello
       const subject = `[Cancelled] ${customer_name} — ${service_name} (${booking_reference})`;
       const dashboardUrl = `${cleanAppUrl}/dashboard/${business_slug}/appointments`;
 
+      const rows: DetailCardRow[] = [
+        { label: "Customer", value: customer_name },
+        { label: "Service", value: service_name },
+        { label: "Specialist", value: staff_name },
+        {
+          label: "Cancelled Slot",
+          value: `${currentDt.formattedDate} at ${currentDt.formattedTime}`,
+        },
+      ];
+      if (cancellation_reason) {
+        rows.push({ label: "Reason", value: cancellation_reason });
+      }
+
       const bodyHtml = `
-        <span class="badge badge-danger">Appointment Cancelled</span>
-        <h2 class="heading">Appointment Cancelled</h2>
-        <p class="paragraph">
-          An appointment for <strong>${escapeHtml(customer_name)}</strong> has been cancelled and the slot has been released:
-        </p>
-
-        <div class="card-box">
-          <div class="detail-row">
-            <span class="detail-label">Customer</span>
-            <span class="detail-value">${escapeHtml(customer_name)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Service</span>
-            <span class="detail-value">${escapeHtml(service_name)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Specialist</span>
-            <span class="detail-value">${escapeHtml(staff_name)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Cancelled Slot</span>
-            <span class="detail-value">${escapeHtml(currentDt.formattedDate)} at ${escapeHtml(
-        currentDt.formattedTime
-      )}</span>
-          </div>
-          ${
-            cancellation_reason
-              ? `<div class="detail-row">
-                   <span class="detail-label">Reason</span>
-                   <span class="detail-value">${escapeHtml(cancellation_reason)}</span>
-                 </div>`
-              : ""
-          }
-        </div>
-
-        <a href="${escapeHtml(dashboardUrl)}" class="btn" target="_blank" rel="noopener noreferrer">
-          View in Owner Dashboard &rarr;
-        </a>
+        ${renderStatusBadge("Appointment Cancelled", "danger")}
+        ${renderHeading("Appointment Cancelled")}
+        ${renderParagraph(
+          `An appointment for <strong>${escapeHtml(customer_name)}</strong> has been cancelled and the slot has been released:`
+        )}
+        ${renderDetailsCard(rows)}
+        ${renderPrimaryButton(dashboardUrl, "View in Owner Dashboard &rarr;")}
       `;
 
       const text = `

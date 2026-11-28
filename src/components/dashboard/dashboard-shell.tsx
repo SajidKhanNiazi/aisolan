@@ -27,6 +27,10 @@ import type { BusinessWithRole, UserProfile } from "@/features/organizations/typ
 import { logoutAction } from "@/features/auth/server";
 import { Badge } from "@/components/ui/badge";
 import { BookzelloLogo } from "@/components/ui/bookzello-logo";
+import {
+  PwaInstallSidebarButton,
+  PwaInstallMobileBanner,
+} from "@/components/pwa/pwa-install-prompt";
 
 interface DashboardShellProps {
   currentBusiness?: BusinessWithRole | null;
@@ -443,6 +447,11 @@ export function DashboardShell({
           </div>
         </div>
 
+        {/* Install Mobile App PWA Entry */}
+        <div className="px-3 pb-2 pt-1 border-t border-slate-100">
+          <PwaInstallSidebarButton />
+        </div>
+
         {/* User Account & Logout Footer */}
         <div className="p-3 border-t border-slate-100 bg-slate-50/50">
           <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
@@ -692,6 +701,11 @@ export function DashboardShell({
             </div>
           </div>
 
+          {/* Install Mobile App PWA Entry */}
+          <div className="px-4 pb-2">
+            <PwaInstallSidebarButton />
+          </div>
+
           {/* Drawer Footer */}
           <div className="p-4 border-t border-slate-100 bg-slate-50/50">
             <div className="flex items-center justify-between gap-2">
@@ -825,10 +839,78 @@ export function DashboardShell({
         {/* ========================================================================= */}
         {/* MAIN DASHBOARD CONTENT AREA                                               */}
         {/* ========================================================================= */}
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 min-w-0 overflow-x-hidden">
+        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 min-w-0 overflow-x-hidden pb-24 lg:pb-8">
+          <PwaInstallMobileBanner />
           {children}
         </main>
       </div>
+
+      {/* ========================================================================= */}
+      {/* MOBILE BOTTOM NAVIGATION BAR (Thumb-friendly PWA Navigation)              */}
+      {/* ========================================================================= */}
+      <nav
+        aria-label="Mobile bottom navigation"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t border-slate-200 bg-white/95 backdrop-blur-md px-2 py-1.5 shadow-[0_-2px_10px_rgba(0,0,0,0.04)] pb-[max(0.375rem,env(safe-area-inset-bottom))]"
+      >
+        <Link
+          href={activeBusiness ? `/dashboard/${activeBusiness.slug}` : "/dashboard"}
+          className={`flex flex-col items-center justify-center min-w-[3.75rem] py-1 text-center transition-colors ${
+            pathname === `/dashboard/${activeBusiness?.slug}` || pathname === "/dashboard"
+              ? "text-blue-600 font-bold"
+              : "text-slate-500 hover:text-slate-900"
+          }`}
+        >
+          <LayoutDashboard className="h-5 w-5 mb-0.5" />
+          <span className="text-[10px] leading-tight">Overview</span>
+        </Link>
+
+        <Link
+          href={activeBusiness ? `/dashboard/${activeBusiness.slug}/appointments` : "/dashboard"}
+          className={`flex flex-col items-center justify-center min-w-[3.75rem] py-1 text-center transition-colors ${
+            pathname.includes("/appointments")
+              ? "text-blue-600 font-bold"
+              : "text-slate-500 hover:text-slate-900"
+          }`}
+        >
+          <Calendar className="h-5 w-5 mb-0.5" />
+          <span className="text-[10px] leading-tight">Calendar</span>
+        </Link>
+
+        <Link
+          href={activeBusiness ? `/dashboard/${activeBusiness.slug}/customers` : "/dashboard"}
+          className={`flex flex-col items-center justify-center min-w-[3.75rem] py-1 text-center transition-colors ${
+            pathname.includes("/customers")
+              ? "text-blue-600 font-bold"
+              : "text-slate-500 hover:text-slate-900"
+          }`}
+        >
+          <Users className="h-5 w-5 mb-0.5" />
+          <span className="text-[10px] leading-tight">Clients</span>
+        </Link>
+
+        <Link
+          href={activeBusiness ? `/dashboard/${activeBusiness.slug}/services` : "/dashboard"}
+          className={`flex flex-col items-center justify-center min-w-[3.75rem] py-1 text-center transition-colors ${
+            pathname.includes("/services")
+              ? "text-blue-600 font-bold"
+              : "text-slate-500 hover:text-slate-900"
+          }`}
+        >
+          <Scissors className="h-5 w-5 mb-0.5" />
+          <span className="text-[10px] leading-tight">Services</span>
+        </Link>
+
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          className={`flex flex-col items-center justify-center min-w-[3.75rem] py-1 text-center transition-colors cursor-pointer ${
+            mobileMenuOpen ? "text-blue-600 font-bold" : "text-slate-500 hover:text-slate-900"
+          }`}
+        >
+          <Menu className="h-5 w-5 mb-0.5" />
+          <span className="text-[10px] leading-tight">More</span>
+        </button>
+      </nav>
     </div>
   );
 }

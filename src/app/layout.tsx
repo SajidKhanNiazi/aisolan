@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Plus_Jakarta_Sans, DM_Sans, DM_Serif_Display } from "next/font/google";
 import { Suspense } from "react";
 import { Navbar, NavbarSkeleton } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { AuthHashListener } from "@/components/layout/auth-hash-listener";
+import { PwaRegister } from "@/components/pwa/pwa-register";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -37,8 +38,25 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 const rawBaseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://bookzello.com";
 const sanitizedBaseUrl = rawBaseUrl.trim().replace(/[\r\n]+/g, "").replace(/\/+$/, "") || "https://bookzello.com";
 
+export const viewport: Viewport = {
+  themeColor: "#1852E8",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: "cover",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(sanitizedBaseUrl),
+  applicationName: "Bookzello",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Bookzello",
+  },
+  formatDetection: {
+    telephone: false,
+  },
   title: {
     default: "Salon Booking Software for Hair & Beauty Businesses | Bookzello",
     template: "%s | Bookzello",
@@ -89,6 +107,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${plusJakartaSans.variable} ${dmSans.variable} ${dmSerifDisplay.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-white text-[#0F172A]">
+        <PwaRegister />
         <AuthHashListener />
         <Suspense fallback={<NavbarSkeleton />}>
           <Navbar />
