@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import {
   Download,
   Smartphone,
@@ -17,35 +17,51 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 }
 
+const emptySubscribe = () => () => {};
+
+function getIsStandaloneSnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true ||
+    document.referrer.includes("android-app://")
+  );
+}
+
+function getIsIosSnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  const ua = window.navigator.userAgent.toLowerCase();
+  return (
+    /iphone|ipad|ipod/.test(ua) ||
+    (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1)
+  );
+}
+
+function getIsAndroidSnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  return /android/.test(window.navigator.userAgent.toLowerCase());
+}
+
+function getIsBannerDismissedSnapshot(): boolean {
+  if (typeof window === "undefined") return true;
+  const dismissedTime = localStorage.getItem("bookzello_pwa_banner_dismissed");
+  if (!dismissedTime) return false;
+  const parsed = parseInt(dismissedTime, 10);
+  return Number.isFinite(parsed) && Date.now() - parsed < 7 * 24 * 60 * 60 * 1000;
+}
+
 export function usePwaInstall() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState(false);
-  const [isIos, setIsIos] = useState(false);
-  const [isAndroid, setIsAndroid] = useState(false);
+  const [installedByEvent, setInstalledByEvent] = useState(false);
   const [canPrompt, setCanPrompt] = useState(false);
+
+  const isStandalone = useSyncExternalStore(emptySubscribe, getIsStandaloneSnapshot, () => false);
+  const isIos = useSyncExternalStore(emptySubscribe, getIsIosSnapshot, () => false);
+  const isAndroid = useSyncExternalStore(emptySubscribe, getIsAndroidSnapshot, () => false);
+  const isInstalled = isStandalone || installedByEvent;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-
-    // Check standalone mode (PWA installed)
-    const isStandalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true ||
-      document.referrer.includes("android-app://");
-
-    if (isStandalone) {
-      setIsInstalled(true);
-    }
-
-    // Platform detection
-    const ua = window.navigator.userAgent.toLowerCase();
-    const isAppleDevice =
-      /iphone|ipad|ipod/.test(ua) ||
-      (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1);
-    const isAndroidDevice = /android/.test(ua);
-
-    setIsIos(isAppleDevice);
-    setIsAndroid(isAndroidDevice);
 
     // Listen for Chrome / Android beforeinstallprompt
     const handleBeforeInstallPrompt = (e: Event) => {
@@ -55,7 +71,7 @@ export function usePwaInstall() {
     };
 
     const handleAppInstalled = () => {
-      setIsInstalled(true);
+      setInstalledByEvent(true);
       setDeferredPrompt(null);
       setCanPrompt(false);
     };
@@ -79,7 +95,7 @@ export function usePwaInstall() {
         await deferredPrompt.prompt();
         const choice = await deferredPrompt.userChoice;
         if (choice.outcome === "accepted") {
-          setIsInstalled(true);
+          setInstalledByEvent(true);
           setDeferredPrompt(null);
           setCanPrompt(false);
           return "accepted";
@@ -292,28 +308,20 @@ export function PwaInstallSidebarButton({
 export function PwaInstallMobileBanner() {
   const { isInstalled, isIos, promptInstall } = usePwaInstall();
   const [modalOpen, setModalOpen] = useState(false);
-  const [isDismissed, setIsDismissed] = useState(true);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const dismissedTime = localStorage.getItem("bookzello_pwa_banner_dismissed");
-    if (dismissedTime) {
-      const parsed = parseInt(dismissedTime, 10);
-      // Suppress for 7 days
-      if (Date.now() - parsed < 7 * 24 * 60 * 60 * 1000) {
-        setIsDismissed(true);
-        return;
-      }
-    }
-    setIsDismissed(false);
-  }, []);
+  const [dismissedNow, setDismissedNow] = useState(false);
+  const isSuppressedInStorage = useSyncExternalStore(
+    emptySubscribe,
+    getIsBannerDismissedSnapshot,
+    () => true
+  );
+  const isDismissed = isSuppressedInStorage || dismissedNow;
 
   if (isInstalled || isDismissed) {
     return null;
   }
 
   const handleDismiss = () => {
-    setIsDismissed(true);
+    setDismissedNow(true);
     if (typeof window !== "undefined") {
       localStorage.setItem("bookzello_pwa_banner_dismissed", Date.now().toString());
     }
